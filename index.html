@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>tippcode</title>
+<meta name="description" content="Tippen üben im Terminal: Befehle, Sätze, Memes, Python und GDScript.">
+<meta name="theme-color" content="#111416">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%235fe0b0' d='M2 2h10v7H2z'/%3E%3Cpath fill='%232f9c78' d='M1 9h12v3H1z'/%3E%3Cpath fill='%23111' d='M4 4h1v3H4zM9 4h1v3H9z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="term">
+  <header id="head">
+    <svg id="pet" viewBox="0 0 14 10" shape-rendering="crispEdges" aria-hidden="true"></svg>
+    <div>
+      <div><b>tippcode</b> <span class="dim">v1.0</span></div>
+      <div class="dim" id="headStats"></div>
+      <div class="dim">Tippe den Text ab. <kbd>/</kbd> öffnet die Befehle.</div>
+    </div>
+  </header>
+  <section id="log" aria-live="polite"></section>
+  <div id="status"></div>
+  <div id="box"><span class="chev">❯</span><div id="text"></div></div>
+  <div id="menu"></div>
+  <div id="panel" hidden></div>
+  <footer id="foot"></footer>
+</main>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="crt" aria-hidden="true"></div>
+<textarea id="in" aria-label="Eingabe" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
