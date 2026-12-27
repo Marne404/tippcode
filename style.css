@@ -45,5 +45,5 @@ kbd{font:inherit;color:var(--acc)}
 #crt{display:none;background:repeating-linear-gradient(#0000 0 2px,#0004 2px 4px),radial-gradient(#0000 60%,#0007)}
 .crt #crt{display:block}.crt #term{text-shadow:0 0 7px color-mix(in srgb,currentColor 45%,#0000)}
 #in{position:fixed;left:0;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;resize:none}
-@media(max-width:600px){:root{--size:15px}#pet{width:70px;height:50px}.row>:first-child{width:13ch}#panel .row>:first-child{width:28ch}#foot span:last-child{display:none}}
+@media(max-width:600px){:root{--size:15px}#pet{width:70px;height:50px}.row>:first-child{width:13ch}#panel{font-size:.82em}#panel .row{gap:1ch;padding:.3em .5ch}#panel .row>:first-child{width:28ch}#panel .row>:last-child{white-space:nowrap}#foot span:last-child{display:none}}
 @media(prefers-reduced-motion:reduce){#pet,#box{animation:none!important}}
