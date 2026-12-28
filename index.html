@@ -14,9 +14,9 @@
   <header id="head">
     <svg id="pet" viewBox="0 0 14 10" shape-rendering="crispEdges" aria-hidden="true"></svg>
     <div>
-      <div><b>tippcode</b> <span class="dim">v1.1</span></div>
+      <div><b>tippcode</b> <span class="dim">v1.2</span></div>
       <div class="dim" id="headStats"></div>
-      <div class="dim">Abtippen oder mit <kbd>/code</kbd> selbst programmieren.</div>
+      <div class="dim">Abtippen, <kbd>/code</kbd> programmieren oder <kbd>/linux</kbd> rätseln.</div>
     </div>
   </header>
   <section id="log" aria-live="polite"></section>
@@ -28,6 +28,10 @@
     <div id="ed"><pre id="codeHl" aria-hidden="true"></pre><textarea id="codeIn" aria-label="Dein Code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
   </div>
   <div id="out" hidden aria-live="polite"></div>
+  <div id="shell" hidden>
+    <div id="shOut" aria-live="polite"></div>
+    <label id="shLine"><span id="shPrompt"></span><input id="shIn" aria-label="Shell-Eingabe" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label>
+  </div>
   <div id="menu"></div>
   <div id="panel" hidden></div>
   <footer id="foot"></footer>
@@ -39,5 +43,8 @@
 <script src="app.js"></script>
 <script src="challenges.js"></script>
 <script src="solve.js"></script>
+<script src="shell.js"></script>
+<script src="levels.js"></script>
+<script src="linux.js"></script>
 </body>
 </html>

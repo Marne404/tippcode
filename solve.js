@@ -67,13 +67,13 @@ function armTimeout() {
 }
 
 const codeEl = $('code'), codeIn = $('codeIn'), codeHl = $('codeHl'), sigEl = $('sig'), outEl = $('out'), qEl = $('quest');
-const LEVELS = ['einfach', 'mittel', 'schwer'], codeBags = {};
+const CODE_LEVELS = ['einfach', 'mittel', 'schwer'], codeBags = {};
 let task = null, t0 = 0, t1 = 0, peeked = false, cprev = '';
 const fname = () => task.f.split('(')[0];
 const coding = () => cfg.mode === 'coden';
 
 function nextChallenge() {
-  const lv = LEVELS.includes(cfg.level) ? cfg.level : 'einfach';
+  const lv = CODE_LEVELS.includes(cfg.level) ? cfg.level : 'einfach';
   if (!codeBags[lv]?.length) {
     const a = codeBags[lv] = [...CHALLENGES[lv]];
     for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
@@ -81,10 +81,13 @@ function nextChallenge() {
   task = codeBags[lv].pop(); task.level = lv;
   if (busy) dropPython();
   peeked = false; t1 = 0; t0 = performance.now(); outEl.innerHTML = '';
-  const ex = task.t.slice(0, 2).map(([a, w]) => `${fname()}(${a.map(py).join(', ')}) → ${py(w)}`);
-  qEl.innerHTML = `<div>${esc(task.q)}</div>` + ex.map(x => `<div class="dim">${esc(x)}</div>`).join('');
+  drawQuest();
   sigEl.innerHTML = paint(`def ${task.f}:`);
   setCode('    '); codeStatus(); term.scrollTop = 1e6;
+}
+function drawQuest() {
+  const ex = task.t.slice(0, 2).map(([a, w]) => `${fname()}(${a.map(py).join(', ')}) → ${py(w)}`);
+  qEl.innerHTML = `<div>${esc(task.q)}</div>` + ex.map(x => `<div class="dim">${esc(x)}</div>`).join('');
 }
 // JSON-Wert so zeigen, wie Python ihn schreibt
 function py(v) {
@@ -172,7 +175,8 @@ function verdict({ bad, error, out }) {
   nextChallenge();
 }
 function solution() {
-  if (!coding()) return entry('/loesung', 'Die gibt es nur im Code-Modus. <span class="acc">/code</span> schaltet um.');
+  if (cfg.mode === 'linux') return linuxSolution();
+  if (!coding()) return entry('/loesung', 'Die gibt es im Code- und Linux-Modus: <span class="acc">/code</span> oder <span class="acc">/linux</span>.');
   peeked = true;
   result(`<span class="dim">Musterlösung (abtippen erlaubt, zählt nicht):</span>\n${paint(task.s.replace(/^/gm, '    '))}`);
 }

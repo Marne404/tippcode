@@ -181,10 +181,13 @@ const COMMANDS = [
   ['/fs', 'Vollbild an oder aus', fullscreen],
   ['/code', 'Selbst programmieren (Python)', () => setMode('coden')],
   ['/tippen', 'Texte abtippen', () => setMode('tippen')],
-  ['/loesung', 'Musterlösung zeigen (Code-Modus)', () => solution()],
-  ['/skip', 'Nächste Aufgabe', () => coding() ? nextChallenge() : nextTask()],
+  ['/loesung', 'Lösungsweg zeigen (Code und Linux)', () => solution()],
+  ['/linux', 'Linux-Rätsel: Passwörter finden', () => setMode('linux')],
+  ['/hinweis', 'Tipp zum Linux-Level', () => hint()],
+  ['/neustart', 'Linux-Modus von vorn', () => restart()],
+  ['/skip', 'Nächste Aufgabe', () => cfg.mode === 'linux' ? shPrint('Kein Überspringen. /loesung zeigt den Weg.', 'dim') : coding() ? nextChallenge() : nextTask()],
   ['/stats', 'Deine Statistik', showStats],
-  ['/clear', 'Verlauf leeren', () => { logEl.innerHTML = ''; }],
+  ['/clear', 'Verlauf leeren', () => { logEl.innerHTML = shOut.innerHTML = ''; }],
   ['/help', 'Tasten und Befehle', showHelp],
 ];
 const matches = () => COMMANDS.filter(c => c[0].startsWith(inp.value.trim()));
@@ -218,7 +221,7 @@ function tick() {
   statusEl.innerHTML = `<span class="acc">${ended ? '●' : SPIN[(performance.now() / 120 | 0) % 4]} ${verb}…</span> <span class="dim">(${s.toFixed(1)}s · ${s > .6 ? Math.round(wpmAt(t)) : '–'} WPM)</span> ${kd}` +
     (combo >= 10 ? ` <span class="${combo >= 50 ? 'gold' : 'acc'}">Combo ×${combo}</span>` : '');
 }
-setInterval(() => { if (started && !ended && !view) tick(); }, 100);
+setInterval(() => { if (cfg.mode === 'tippen' && started && !ended && !view) tick(); }, 100);
 
 /* ---------- Eingabe ---------- */
 function miss(i, ch) {
@@ -277,9 +280,12 @@ function finish() {
 function entry(q, html) {
   const d = document.createElement('div'); d.className = 'entry';
   d.innerHTML = `<div class="q"><span class="dim">❯</span> ${esc(q)}</div><div class="r"><span class="dim">└ </span>${html}</div>`;
-  logEl.append(d); while (logEl.children.length > 25) logEl.firstChild.remove();
+  const host = cfg.mode === 'linux' ? shOut : logEl;
+  host.append(d); while (host === logEl && host.children.length > 25) host.firstChild.remove();
+  shOut.scrollTop = 1e6;
 }
 function runCmd(name) {
+  if (cfg.mode === 'linux') return runShellCmd(name);
   if (coding()) return runCodeCmd(name);
   const c = COMMANDS.find(c => c[0] === name); resetTry(); click(true); c[2](); if (!coding()) render(); focusIn();
 }
@@ -299,16 +305,18 @@ function showStats() {
   const bars = r.map(x => '▁▂▃▄▅▆▇█'[Math.round((x - lo) / Math.max(1, hi - lo) * 7)]).join('');
   const bad = Object.entries(stats.miss).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c, n]) => `<span class="bad">${esc(c)}</span> ${n}×`).join('  ');
   const code = Object.entries(stats.code || {}).filter(([, c]) => c.done).map(([l, c]) => `\n  Code ${l}: ${c.done} gelöst, Ø ${(c.sum / c.done).toFixed(1)}s, Rekord ${c.best.toFixed(1)}s`).join('');
-  entry('/stats', !stats.done ? 'Noch nichts getippt.' : `${stats.done} geschafft, längste Combo ${stats.bestCombo}\n  Ø ${Math.round(avg(r))} WPM, Rekord ${Math.round(stats.best)} WPM\n  <span class="acc">${bars}</span> <span class="dim">letzte ${r.length}</span>` + (bad ? `\n  Häufig verfehlt: ${bad}` : '') + code);
+  const lin = stats.linux ? `\n  Linux: bis Level ${stats.linux} von ${LEVELS.length}` : '';
+  entry('/stats', !stats.done ? 'Noch nichts getippt.' + code + lin : `${stats.done} geschafft, längste Combo ${stats.bestCombo}\n  Ø ${Math.round(avg(r))} WPM, Rekord ${Math.round(stats.best)} WPM\n  <span class="acc">${bars}</span> <span class="dim">letzte ${r.length}</span>` + (bad ? `\n  Häufig verfehlt: ${bad}` : '') + code + lin);
 }
 function showHelp() {
+  if (cfg.mode === 'linux') return entry('/help', COMMANDS.map(c => `<span class="acc">${c[0].padEnd(10)}</span>${c[1]}`).join('\n  ') + '\n  <span class="acc">Tab</span>       vervollständigt, <span class="acc">↑↓</span> blättert im Verlauf\n  <span class="dim">help (ohne /) zeigt die Shell-Befehle.</span>');
   entry('/help', COMMANDS.map(c => `<span class="acc">${c[0].padEnd(9)}</span>${c[1]}`).join('\n  ') + '\n  <span class="acc">Tab</span>      überspringt die Aufgabe\n  <span class="acc">Esc</span>      setzt den Versuch zurück\n  <span class="dim">Bei Code rückt Enter die nächste Zeile von selbst ein.</span>\n  <span class="dim">Im Code-Modus: Strg+Enter oder eine leere Zeile führt aus, Shift+Tab überspringt.</span>');
 }
 
 /* ---------- /config ---------- */
 const OPTS = [
-  { k: 'mode', label: 'Modus', vals: ['tippen', 'coden'] },
-  { k: 'level', label: 'Code-Schwierigkeit', vals: ['einfach', 'mittel', 'schwer'] },
+  { k: 'mode', label: 'Modus', vals: ['tippen', 'coden', 'linux'] },
+  { k: 'level', label: 'Schwierigkeit', vals: ['einfach', 'mittel', 'schwer'] },
   ...KINDS.map(k => ({ k, label: CONTENT[k].label })),
   { k: 'fx', label: 'Effekte', vals: ['aus', 'normal', 'völlig drüber'] },
   { k: 'sound', label: 'Tastensound' },
@@ -325,18 +333,20 @@ function closeView() {
 }
 // Oberfläche passend zum Modus: Abtippfeld oder Code-Editor
 function showMode() {
-  const c = coding();
-  box.style.display = c ? 'none' : ''; codeEl.hidden = qEl.hidden = outEl.hidden = !c;
-  if (c) {
+  const c = coding(), l = cfg.mode === 'linux';
+  box.style.display = c || l ? 'none' : ''; codeEl.hidden = outEl.hidden = !c; qEl.hidden = !(c || l); shellEl.hidden = !l; logEl.hidden = l;
+  if (l) {
+    if (!shell || shLevel !== game.level) startLevel(); else { drawLevel(); shellMenu(); }
+  } else if (c) {
     python();
-    if (!task || task.level !== cfg.level) nextChallenge(); else { codeStatus(); codeMenu(); }
+    if (!task || task.level !== cfg.level) nextChallenge(); else { drawQuest(); codeStatus(); codeMenu(); }
   } else if (!cfg[kind]) nextTask(); else render();
   focusIn();
 }
 function setMode(m) { cfg.mode = m; save('cfg', cfg); showMode(); }
-function focusIn() { (coding() ? codeIn : inp).focus({ preventScroll: true }); }
+function focusIn() { (cfg.mode === 'linux' ? shIn : coding() ? codeIn : inp).focus({ preventScroll: true }); }
 function drawPanel(note = '') {
-  panel.hidden = false; box.style.display = statusEl.style.display = 'none'; codeEl.hidden = qEl.hidden = outEl.hidden = true; menuEl.innerHTML = foot.innerHTML = '';
+  panel.hidden = false; box.style.display = statusEl.style.display = 'none'; codeEl.hidden = qEl.hidden = outEl.hidden = shellEl.hidden = true; menuEl.innerHTML = foot.innerHTML = '';
   panel.innerHTML = '<h2>Einstellungen</h2>' + OPTS.map((o, i) => `<div class="row${i === cfgSel ? ' on' : ''}" data-opt="${i}"><span>${i === cfgSel ? '❯' : ' '} ${o.label}</span><span>${o.vals ? `‹ ${cfg[o.k]} ›` : cfg[o.k] ? 'an' : 'aus'}</span></div>`).join('') +
     `<p class="dim">${note || '↑↓ wählen · ←→ oder Leertaste ändern · <span class="acc" data-close style="cursor:pointer">Esc schließen</span>'}</p>`;
   term.scrollTop = 1e6;
@@ -351,7 +361,7 @@ function change(dir) {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.isComposing || (e.metaKey && !(e.key === 'Enter' && coding())) || (e.ctrlKey && !e.altKey && e.key !== 'Backspace' && !(e.key === 'Enter' && coding()))) return;
+  if (e.isComposing || (e.metaKey && !(e.key === 'Enter' && coding())) || (e.ctrlKey && !e.altKey && e.key !== 'Backspace' && !(e.key === 'Enter' && coding()) && !(cfg.mode === 'linux' && /^[cl]$/.test(e.key)))) return;
   const k = e.key;
   if (/^F\d+$/.test(k)) return;
   if (view) {
@@ -362,6 +372,7 @@ document.addEventListener('keydown', e => {
     else if (k === 'ArrowRight' || k === ' ' || k === 'Enter') change(1);
     return;
   }
+  if (cfg.mode === 'linux') return shellKey(e);
   if (coding()) return codeKey(e);
   if (document.activeElement !== inp) focusIn();
   if (k === 'Enter') { e.preventDefault(); if (!e.repeat) onEnter(); }

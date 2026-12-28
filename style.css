@@ -52,6 +52,13 @@ kbd{font:inherit;color:var(--acc)}
 #codeIn{position:absolute;inset:0;width:100%;height:100%;resize:none;overflow:hidden;background:none;color:transparent;caret-color:var(--fg);outline:none}
 #codeIn::selection{background:#5fe0b040}
 #out{white-space:pre-wrap;overflow-wrap:anywhere;padding:.5em 1ch 0}
+#shell{border:1px solid var(--line);border-radius:7px;padding:.45em .8em}
+#shell:focus-within{border-color:var(--acc)}
+#shOut{max-height:calc(var(--vh) * .45);overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin}
+#shOut .cmd{color:var(--dim)}#shOut .entry{margin:0 0 .4em}
+#shLine{display:flex;gap:1ch;align-items:baseline}
+#shPrompt{color:var(--acc);white-space:nowrap;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+#shIn{flex:1;min-width:0;background:none;border:0;outline:none;padding:0;color:var(--fg);font:inherit;font-size:max(16px,1em);caret-color:var(--fg)}
 #fx,#crt{position:fixed;inset:0;pointer-events:none}
 #fx{width:100%;height:100%}
 #crt{display:none;background:repeating-linear-gradient(#0000 0 2px,#0004 2px 4px),radial-gradient(#0000 60%,#0007)}
