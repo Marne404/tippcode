@@ -14,14 +14,20 @@
   <header id="head">
     <svg id="pet" viewBox="0 0 14 10" shape-rendering="crispEdges" aria-hidden="true"></svg>
     <div>
-      <div><b>tippcode</b> <span class="dim">v1.0</span></div>
+      <div><b>tippcode</b> <span class="dim">v1.1</span></div>
       <div class="dim" id="headStats"></div>
-      <div class="dim">Tippe den Text ab. <kbd>/</kbd> öffnet die Befehle.</div>
+      <div class="dim">Abtippen oder mit <kbd>/code</kbd> selbst programmieren.</div>
     </div>
   </header>
   <section id="log" aria-live="polite"></section>
   <div id="status"></div>
+  <div id="quest" hidden></div>
   <div id="box"><span class="chev">❯</span><div id="text"></div></div>
+  <div id="code" hidden>
+    <div id="sig"></div>
+    <div id="ed"><pre id="codeHl" aria-hidden="true"></pre><textarea id="codeIn" aria-label="Dein Code" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>
+  </div>
+  <div id="out" hidden aria-live="polite"></div>
   <div id="menu"></div>
   <div id="panel" hidden></div>
   <footer id="foot"></footer>
@@ -31,5 +37,7 @@
 <textarea id="in" aria-label="Eingabe" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
 <script src="content.js"></script>
 <script src="app.js"></script>
+<script src="challenges.js"></script>
+<script src="solve.js"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- Speicher ---------- */
 const load = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem('tippcode.' + k)) }; } catch { return { ...d }; } };
 const save = (k, v) => { try { localStorage.setItem('tippcode.' + k, JSON.stringify(v)); } catch {} };
-const cfg = load('cfg', { befehle: true, saetze: true, memes: true, python: true, gdscript: true,
+const cfg = load('cfg', { befehle: true, saetze: true, memes: true, python: true, gdscript: true, mode: 'tippen', level: 'einfach',
   fx: calm ? 'aus' : 'normal', sound: true, auto: false, block: false, theme: 'Minze', size: 'normal', crt: false });
 const stats = load('stats', { done: 0, best: 0, bestCombo: 0, recent: [], miss: {} });
 
@@ -111,11 +111,12 @@ function frame(now) {
   if (bits.length || pops.length || shake > .3) raf = requestAnimationFrame(frame);
   else { raf = 0; cx.clearRect(0, 0, innerWidth, innerHeight); }
 }
-function keyFx(i) {
-  const m = fxMul(); if (!m || !spans[i]) return;
-  const r = spans[i].getBoundingClientRect(), heat = Math.min(1, combo / 80);
+function keyFx(i) { if (spans[i]) keyFxAt(spans[i].getBoundingClientRect(), target[i]); }
+function keyFxAt(r, ch) {
+  const m = fxMul(); if (!m) return;
+  const heat = Math.min(1, combo / 80);
   const n = Math.round((1 + heat * 2) * m), c = combo >= 50 ? css('--gold') : css('--acc');
-  for (let k = 0; k < n; k++) bit(k ? pick("·.'*+") : target[i].trim() || '·', r.left + 5, r.top + 6, c,
+  for (let k = 0; k < n; k++) bit(k ? pick("·.'*+") : ch.trim() || '·', r.left + 5, r.top + 6, c,
     (Math.random() - .5) * (130 + heat * 200), -170 - Math.random() * (130 + heat * 180), k ? 13 : 12 + heat * 5, .7);
 }
 function badFx(i, ch) {
@@ -124,16 +125,19 @@ function badFx(i, ch) {
   bit(ch.trim() || '␣', r.left + 5, r.top + 8, css('--bad'), (Math.random() - .5) * 90, -130, 20, 1.1);
   shake = Math.max(shake, 3 * m); kick();
 }
-function winFx(wpm, best) {
+function winFx(wpm, best) { burst(box, spans.slice(0, target.length), Math.round(wpm) + ' WPM', Math.min(1.6, .6 + wpm / 100), best); }
+function solvedFx(label, best) { burst(codeEl, [...sigEl.children, ...codeHl.children], label, 1.1, best); }
+function fail() { if (fxMul()) { shake = Math.max(shake, 5 * fxMul()); kick(); } }
+function burst(host, letters, label, pow, best) {
   const m = fxMul(); if (!m) return;
-  const cols = [css('--acc'), css('--fg'), best ? css('--gold') : css('--acc2')], b = box.getBoundingClientRect();
-  const pow = Math.min(1.6, .6 + wpm / 100);
-  spans.forEach((s, i) => {
-    if (!target[i] || !target[i].trim()) return;
+  const cols = [css('--acc'), css('--fg'), best ? css('--gold') : css('--acc2')], b = host.getBoundingClientRect();
+  letters.forEach(s => {
+    const ch = s.textContent;
+    if (!ch.trim() || ch[0] === '↵') return;
     const r = s.getBoundingClientRect(), dx = (r.left - (b.left + Math.min(b.width, 700) / 2)) * .7;
-    for (let k = 0; k < Math.ceil(m); k++) bit(target[i], r.left + 5, r.top + 10, pick(cols), dx + (Math.random() - .5) * 220, (-280 - Math.random() * 330) * pow, 17, 1.5 + Math.random() * .5);
+    for (let k = 0; k < Math.ceil(m); k++) bit(ch, r.left + 5, r.top + 10, pick(cols), dx + (Math.random() - .5) * 220, (-280 - Math.random() * 330) * pow, 17, 1.5 + Math.random() * .5);
   });
-  pops.push({ txt: Math.round(wpm) + ' WPM' + (best ? '  REKORD!' : ''), x: b.right - 14, y: b.top - 20, color: best ? css('--gold') : css('--acc'), size: best ? 34 : 26, age: 0, life: 1.3 });
+  pops.push({ txt: label + (best ? '  REKORD!' : ''), x: b.right - 14, y: b.top - 20, color: best ? css('--gold') : css('--acc'), size: best ? 34 : 26, age: 0, life: 1.3 });
   shake = Math.max(shake, (best ? 13 : 6) * m); kick();
 }
 
@@ -156,9 +160,9 @@ function resetTry() { setValue(''); prev = ''; started = ended = keys = misses =
 function setValue(v) { inp.value = v; try { inp.setSelectionRange(v.length, v.length); } catch {} }
 
 const KW = /^(func|def|class|class_name|extends|return|if|elif|else|for|in|while|break|try|except|with|as|from|import|async|await|match|enum|var|const|signal|not|and|or|lambda|assert|is|self|void|True|False|None|true|false)$/;
-function syntax(src) {
+function syntax(src, code = CONTENT[kind].code) {
   const cls = new Array(src.length).fill('');
-  if (!CONTENT[kind].code) return cls;
+  if (!code) return cls;
   const re = /(f?"[^"]*")|(@\w+|\$[\w/]+)|(\b\d[\d.]*)|([A-Za-z_]\w*)(?=(\()?)/g; let m;
   while ((m = re.exec(src))) {
     const c = m[1] ? 's' : m[2] ? 'd' : m[3] ? 'n' : KW.test(m[4]) ? 'k' : m[5] ? 'f' : '';
@@ -175,7 +179,10 @@ function build() {
 const COMMANDS = [
   ['/config', 'Einstellungen öffnen', () => openView('config')],
   ['/fs', 'Vollbild an oder aus', fullscreen],
-  ['/skip', 'Nächste Aufgabe', () => nextTask()],
+  ['/code', 'Selbst programmieren (Python)', () => setMode('coden')],
+  ['/tippen', 'Texte abtippen', () => setMode('tippen')],
+  ['/loesung', 'Musterlösung zeigen (Code-Modus)', () => solution()],
+  ['/skip', 'Nächste Aufgabe', () => coding() ? nextChallenge() : nextTask()],
   ['/stats', 'Deine Statistik', showStats],
   ['/clear', 'Verlauf leeren', () => { logEl.innerHTML = ''; }],
   ['/help', 'Tasten und Befehle', showHelp],
@@ -272,7 +279,10 @@ function entry(q, html) {
   d.innerHTML = `<div class="q"><span class="dim">❯</span> ${esc(q)}</div><div class="r"><span class="dim">└ </span>${html}</div>`;
   logEl.append(d); while (logEl.children.length > 25) logEl.firstChild.remove();
 }
-function runCmd(name) { const c = COMMANDS.find(c => c[0] === name); resetTry(); click(true); c[2](); render(); inp.focus({ preventScroll: true }); }
+function runCmd(name) {
+  if (coding()) return runCodeCmd(name);
+  const c = COMMANDS.find(c => c[0] === name); resetTry(); click(true); c[2](); if (!coding()) render(); focusIn();
+}
 
 /* ---------- Befehle ---------- */
 function fullscreen() {
@@ -288,14 +298,17 @@ function showStats() {
   const r = stats.recent.slice(-30), hi = Math.max(...r, 1), lo = Math.min(...r, hi);
   const bars = r.map(x => '▁▂▃▄▅▆▇█'[Math.round((x - lo) / Math.max(1, hi - lo) * 7)]).join('');
   const bad = Object.entries(stats.miss).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c, n]) => `<span class="bad">${esc(c)}</span> ${n}×`).join('  ');
-  entry('/stats', !stats.done ? 'Noch nichts getippt.' : `${stats.done} geschafft, längste Combo ${stats.bestCombo}\n  Ø ${Math.round(avg(r))} WPM, Rekord ${Math.round(stats.best)} WPM\n  <span class="acc">${bars}</span> <span class="dim">letzte ${r.length}</span>` + (bad ? `\n  Häufig verfehlt: ${bad}` : ''));
+  const code = Object.entries(stats.code || {}).filter(([, c]) => c.done).map(([l, c]) => `\n  Code ${l}: ${c.done} gelöst, Ø ${(c.sum / c.done).toFixed(1)}s, Rekord ${c.best.toFixed(1)}s`).join('');
+  entry('/stats', !stats.done ? 'Noch nichts getippt.' : `${stats.done} geschafft, längste Combo ${stats.bestCombo}\n  Ø ${Math.round(avg(r))} WPM, Rekord ${Math.round(stats.best)} WPM\n  <span class="acc">${bars}</span> <span class="dim">letzte ${r.length}</span>` + (bad ? `\n  Häufig verfehlt: ${bad}` : '') + code);
 }
 function showHelp() {
-  entry('/help', COMMANDS.map(c => `<span class="acc">${c[0].padEnd(9)}</span>${c[1]}`).join('\n  ') + '\n  <span class="acc">Tab</span>      überspringt die Aufgabe\n  <span class="acc">Esc</span>      setzt den Versuch zurück\n  <span class="dim">Bei Code rückt Enter die nächste Zeile von selbst ein.</span>');
+  entry('/help', COMMANDS.map(c => `<span class="acc">${c[0].padEnd(9)}</span>${c[1]}`).join('\n  ') + '\n  <span class="acc">Tab</span>      überspringt die Aufgabe\n  <span class="acc">Esc</span>      setzt den Versuch zurück\n  <span class="dim">Bei Code rückt Enter die nächste Zeile von selbst ein.</span>\n  <span class="dim">Im Code-Modus: Strg+Enter oder eine leere Zeile führt aus, Shift+Tab überspringt.</span>');
 }
 
 /* ---------- /config ---------- */
 const OPTS = [
+  { k: 'mode', label: 'Modus', vals: ['tippen', 'coden'] },
+  { k: 'level', label: 'Code-Schwierigkeit', vals: ['einfach', 'mittel', 'schwer'] },
   ...KINDS.map(k => ({ k, label: CONTENT[k].label })),
   { k: 'fx', label: 'Effekte', vals: ['aus', 'normal', 'völlig drüber'] },
   { k: 'sound', label: 'Tastensound' },
@@ -306,9 +319,24 @@ const OPTS = [
   { k: 'crt', label: 'Röhrenmonitor' },
 ];
 function openView(v) { view = v; cfgSel = 0; drawPanel(); }
-function closeView() { view = null; panel.hidden = true; box.hidden = false; box.style.display = ''; statusEl.style.display = ''; if (!cfg[kind]) nextTask(); else render(); }
+function closeView() {
+  view = null; panel.hidden = true; statusEl.style.display = '';
+  showMode();
+}
+// Oberfläche passend zum Modus: Abtippfeld oder Code-Editor
+function showMode() {
+  const c = coding();
+  box.style.display = c ? 'none' : ''; codeEl.hidden = qEl.hidden = outEl.hidden = !c;
+  if (c) {
+    python();
+    if (!task || task.level !== cfg.level) nextChallenge(); else { codeStatus(); codeMenu(); }
+  } else if (!cfg[kind]) nextTask(); else render();
+  focusIn();
+}
+function setMode(m) { cfg.mode = m; save('cfg', cfg); showMode(); }
+function focusIn() { (coding() ? codeIn : inp).focus({ preventScroll: true }); }
 function drawPanel(note = '') {
-  panel.hidden = false; box.style.display = statusEl.style.display = 'none';
+  panel.hidden = false; box.style.display = statusEl.style.display = 'none'; codeEl.hidden = qEl.hidden = outEl.hidden = true; menuEl.innerHTML = foot.innerHTML = '';
   panel.innerHTML = '<h2>Einstellungen</h2>' + OPTS.map((o, i) => `<div class="row${i === cfgSel ? ' on' : ''}" data-opt="${i}"><span>${i === cfgSel ? '❯' : ' '} ${o.label}</span><span>${o.vals ? `‹ ${cfg[o.k]} ›` : cfg[o.k] ? 'an' : 'aus'}</span></div>`).join('') +
     `<p class="dim">${note || '↑↓ wählen · ←→ oder Leertaste ändern · <span class="acc" data-close style="cursor:pointer">Esc schließen</span>'}</p>`;
   term.scrollTop = 1e6;
@@ -323,7 +351,7 @@ function change(dir) {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.isComposing || e.metaKey || (e.ctrlKey && !e.altKey && e.key !== 'Backspace')) return;
+  if (e.isComposing || (e.metaKey && !(e.key === 'Enter' && coding())) || (e.ctrlKey && !e.altKey && e.key !== 'Backspace' && !(e.key === 'Enter' && coding()))) return;
   const k = e.key;
   if (/^F\d+$/.test(k)) return;
   if (view) {
@@ -334,7 +362,8 @@ document.addEventListener('keydown', e => {
     else if (k === 'ArrowRight' || k === ' ' || k === 'Enter') change(1);
     return;
   }
-  if (document.activeElement !== inp) inp.focus({ preventScroll: true });
+  if (coding()) return codeKey(e);
+  if (document.activeElement !== inp) focusIn();
   if (k === 'Enter') { e.preventDefault(); if (!e.repeat) onEnter(); }
   else if (k === 'Escape') { e.preventDefault(); resetTry(); }
   else if (k === 'Tab') { e.preventDefault(); if (cmdMode) { const m = matches(); if (m.length) { setValue(m[sel][0]); prev = inp.value; sel = 0; render(); } } else nextTask(); }
@@ -357,9 +386,12 @@ inp.addEventListener('blur', () => document.body.classList.add('away'));
 document.addEventListener('click', e => {
   const c = e.target.closest('[data-cmd]'), o = e.target.closest('[data-opt]');
   if (c) return runCmd(c.dataset.cmd);
+  if (e.target.closest('[data-run]')) { run(); return focusIn(); }
   if (e.target.closest('[data-close]')) closeView();
   else if (o && view) { cfgSel = +o.dataset.opt; change(1); }
-  if (!String(getSelection())) inp.focus({ preventScroll: true });
+  if (!String(getSelection()) && e.target !== codeIn) focusIn();
 });
 
-applyCfg(); drawPet(); resize(); nextTask(); inp.focus();
+applyCfg(); drawPet(); resize(); nextTask();
+// showMode() läuft erst, wenn solve.js geladen ist
+addEventListener('DOMContentLoaded', showMode);
